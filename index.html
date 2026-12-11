@@ -118,7 +118,7 @@
   .shelf:last-child .board { height: 18px; }
   /* Magazine shelves: every cover faces out while they fit side by side. When they don't, the covers overlap evenly,
      newest on the left and on top; the visible strip of each older cover shows the cover itself, with no spine or label
-     over it. When the strip would shrink below --edge, the next covers move to a new shelf below. layoutMags() decides,
+     over it. When the strip would shrink below --edge, another shelf is added and the covers are spread evenly over the shelves. layoutMags() decides,
      on load and resize. */
   .magslot { min-width: 0; }
   .magshelf .row { gap: 14px; }
@@ -367,7 +367,8 @@ caseEl.innerHTML = SHELVES.map((s, si) => {
   </section>`; }).join("");
 
 /* Magazine shelves. All covers face out while they fit. Past that they overlap evenly (newest left, on top);
-   when an older cover would show no more than a spine's width, the rest move to a new shelf. */
+   when an older cover would show no more than a spine's width, another shelf is added and all the covers are
+   spread evenly over the shelves, newest first, with any extra cover on the lower shelves (Wen-Hung, Dec 2026). */
 function magButton(s, si, b, bi, back){
   return `<button class="book mag${back ? " back" : ""}" id="b${si}-${bi}" data-s="${si}" data-b="${bi}" style="--a: var(${b.a}); --i:${bi};" aria-expanded="false" aria-controls="pop" aria-label="${esc(b.eyebrow + '. ' + b.title)}">${b.new ? `<span class="new">NEW</span>` : ""}<img src="${b.img}" alt=""></button>`;
 }
@@ -379,7 +380,8 @@ function layoutMags(){
     const W = slot.clientWidth - pad * 2;
     const fits = k => k * cw + (k - 1) * gap <= W;
     const cap = Math.max(1, Math.floor((W - cw) / edge) + 1);            // most covers one shelf holds, each showing at least a strip of cover
-    const rows = []; for (let k = 0; k < n; k += cap) rows.push(s.books.slice(k, k + cap).map((b, x) => k + x));
+    const shelves = Math.ceil(n / cap), base = Math.floor(n / shelves), more = n % shelves;   // spread covers evenly over the shelves; the lower shelves take any extra one
+    const rows = []; for (let r = 0, k = 0; r < shelves; r++){ const len = base + (r >= shelves - more ? 1 : 0); rows.push(Array.from({length: len}, (_, x) => k + x)); k += len; }
     const sig = W + ":" + rows.map(r => r.length).join(",");
     if (slot.dataset.sig === sig) return;
     if (open && slot.contains(document.getElementById(open))) close();
