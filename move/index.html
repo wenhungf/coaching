@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>InkQuest</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#ffcf57;color:#372e29;font:600 18px/1.6 system-ui,sans-serif;padding:20px}p{margin:0;opacity:0;animation:a .3s .7s forwards}@keyframes a{to{opacity:1}}a{color:inherit}</style></head>
+<body><p>Bringing your saved progress to the new address<br>正在把妳的進度搬到新網址</p>
+<script>
+/* Hands this browser's InkQuest saves to the new address, and to nowhere else. See inkquest-source/site/domain/README.md. */
+(async function () {
+  const q = new URLSearchParams(location.search), to = q.get('to') || '', n = q.get('n') || '', part = +q.get('part') || 0, SIZE = 400000;
+  if (!/^https:\/\/((lens|studio)\.)?inkquestenglish\.com\/[^#]*$/.test(to) || !/^[a-z0-9]+$/.test(n)) { location.replace('https://inkquestenglish.com/'); return; }
+  let s = '';
+  try {
+    const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); }
+    if (Object.keys(o).length) {
+      const b = new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      s = btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    /* offline copies of games that have moved would keep opening the old version */
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) if (/\/(inkquest|lens|studio)\//.test(r.scope)) await r.unregister();
+  } catch (e) {}
+  location.replace(to + '#iqmove=' + n + '.' + part + '.' + Math.max(1, Math.ceil(s.length / SIZE)) + '.' + s.slice(part * SIZE, (part + 1) * SIZE));
+})();
+</script></body></html>
